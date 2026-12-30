@@ -37,7 +37,7 @@ export function nightAir(button, audio) {
     p.linearRampToValueAtTime(value,now+seconds)
   }
   function level(){
-    if(ctx)fade(master,muted||document.hidden||ended?0:mix.master,.09)
+    if(ctx)fade(master,!started||muted||document.hidden||ended?0:mix.master,.09)
   }
   // Duck only on intentional actions. Ambient sparks, automatic year ticks and
   // individual shells never retrigger it. Keep scene fades on separate gains.
@@ -51,7 +51,7 @@ export function nightAir(button, audio) {
     sound(kind,detail)
   }
   function audible(){
-    return ctx && !muted && !document.hidden && !ended && phase!=='crossing'
+    return ctx && started && !muted && !document.hidden && !ended && phase!=='crossing'
   }
   function sound(kind,detail){
     if(!audible())return
@@ -70,7 +70,7 @@ export function nightAir(button, audio) {
   }
   function startSong(){
     const buffer=tracks.get('Auld-Lang-Syne')
-    if(!buffer || source || ended || !['sky','show','road'].includes(phase))return
+    if(!started || !buffer || source || ended || !['sky','show','road'].includes(phase))return
     score=ctx.createGain()
     score.gain.value=0
     score.connect(background)
@@ -143,7 +143,6 @@ export function nightAir(button, audio) {
     filter.type='lowpass'
     filter.frequency.value=560
     wind=gain(0,background)
-    if(phase==='road')fade(wind,.014,1.7)
     air.connect(filter).connect(wind)
     air.start()
     for(const [name,buffer] of raw){
@@ -154,12 +153,20 @@ export function nightAir(button, audio) {
     }
     raw.length=0
   }
+  // Prepare the graph and decode the mix behind the loading screen. The
+  // opening click still owns both the first audible sample and the fade-in.
+  function prepare(){
+    if(ctx || !window.AudioContext)return
+    try{init()}catch(error){console.warn('无法预加载音频',error.name)}
+  }
   function start(){
     started=true
     if(muted || ended || !window.AudioContext)return
     try{
       if(!ctx)init()
       ctx.resume().catch(()=>{})
+      if(phase==='road')fade(wind,.014,1.7)
+      startSong()
       level()
     }catch(error){console.warn('无法启动音频',error.name)}
   }
@@ -176,7 +183,7 @@ export function nightAir(button, audio) {
     if(event.key.toLowerCase()==='m' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey)toggle()
   })
   return {
-    start,scene,sound,feedback,firework:sound,
+    prepare,start,scene,sound,feedback,firework:sound,
     swell(factor,seconds){
       if(!ctx || phase!=='road' || !source)return
       fade(score,mix.road*Math.min(1.18,factor),seconds)

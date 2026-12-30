@@ -46,9 +46,11 @@ export function fireworkPhotoLayout(width, height, aspect, slot, slots = 1, mobi
 }
 
 export function sampleFireworkImage(rgba, width, height) {
-  const positions = [];
-  const colors = [];
-  const opacity = [];
+  const pixels = width * height;
+  const positions = new Float32Array(3 * pixels);
+  const colors = new Float32Array(3 * pixels);
+  const opacity = new Float32Array(pixels);
+  let n = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const offset = (y * width + x) * 4;
@@ -58,15 +60,20 @@ export function sampleFireworkImage(rgba, width, height) {
       const u = (x + 0.5) / width - 0.5;
       const v = 0.5 - (y + 0.5) / height;
       const seed = Math.sin((offset + 1) * 12.9898) * 43758.5453;
-      positions.push(u, v, seed - Math.floor(seed));
-      colors.push(rgba[offset] / 255, rgba[offset + 1] / 255, rgba[offset + 2] / 255);
-      opacity.push(alpha);
+      const i = 3 * n;
+      positions[i] = u;
+      positions[i+1] = v;
+      positions[i+2] = seed - Math.floor(seed);
+      colors[i] = rgba[offset] / 255;
+      colors[i+1] = rgba[offset + 1] / 255;
+      colors[i+2] = rgba[offset + 2] / 255;
+      opacity[n++] = alpha;
     }
   }
   return {
-    positions: new Float32Array(positions),
-    colors: new Float32Array(colors),
-    opacity: new Float32Array(opacity),
+    positions: positions.subarray(0, 3 * n),
+    colors: colors.subarray(0, 3 * n),
+    opacity: opacity.subarray(0, n),
     aspect: width / height,
     width,
     height,
@@ -456,6 +463,20 @@ export class PhotoFireworks {
     return this.hasPhotos && !this.run.finaleStarted;
   }
 
+  reserve(count) {
+    while (this.slots.length < count) {
+      const firework = new PhotoFirework();
+      this.slots.push(firework);
+      this.scene.add(firework.stage);
+    }
+  }
+
+  prepare(renderer) {
+    this.reserve(3);
+    // Let the driver link the shaders before the first shell appears.
+    renderer.compile(this.scene, this.camera);
+  }
+
   start(photos, reducedMotion = false, mobile = false, { skipEmptyFinale = false } = {}) {
     if (this.playing) return false;
     const groupSizes = mobile ? [] : null;
@@ -464,11 +485,7 @@ export class PhotoFireworks {
       groupSizes.push(...MOBILE_GROUP_TAILS[photos.length % 6]);
     }
     const count = groupSizes ? Math.max(0, ...groupSizes) : Math.min(3, Math.ceil(photos.length / 6));
-    while (this.slots.length < count) {
-      const firework = new PhotoFirework();
-      this.slots.push(firework);
-      this.scene.add(firework.stage);
-    }
+    this.reserve(count);
     const run = {
       photos: [...photos],
       slots: this.slots.slice(0, count),

@@ -63,6 +63,7 @@ async function film() {
   const finish = createFilm(renderer), line = new Timeline(order.map(item => item.time)), dawn = new Dawn(), governor = new Governor()
   const viewer = createViewer($('viewer'), reduced)
   const music = nightAir($('sound'),ASSETS.audio)
+  music.prepare()
   $('credit').textContent = story.track
   $('credit').title = '友谊地久天长 · 音乐盒演奏，依据 J. Elouis 1806 年版'
   const passage = await createPassage({

@@ -854,6 +854,15 @@ export class BlessingFinale {
     }
   }
 
+  prepare(lines) {
+    const w = window.innerWidth, h = window.innerHeight;
+    const key = JSON.stringify([w, h, ...lines]);
+    if (key === this.prepared?.key) return this.prepared.labels;
+    const labels = layoutText(lines, w, h);
+    this.prepared = { key, labels };
+    return labels;
+  }
+
   play(blessing, complete, { afterPhotos = false } = {}) {
     this.cancel();
     const canvas = this.canvas;
@@ -908,7 +917,8 @@ export class BlessingFinale {
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        labels = layoutText(finalLines, w, h);
+        labels = w === window.innerWidth && h === window.innerHeight
+          ? this.prepare(finalLines) : layoutText(finalLines, w, h);
       }
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, w, h);

@@ -79,7 +79,10 @@ export function createChapters({hero,horse,line,viewer,closePhoto,music,reduced,
     sky.setAge('2027')
     sky.setScatterBlessingLines(['新年快乐','愿你所盼，皆有回响','愿你常有出发的勇气','也有慢下来的闲心','愿好朋友常在身边','下一程，去看更远的风景'])
     sky.setAutoRotate(true)
+    sky.treeParticles.prepareCountdown()
     attachPhotos()
+    sky.photoFireworks.prepare(sky.renderer)
+    finale.prepare(['2027','新年快乐'])
   }
   function launch(){
     if(!ready || oldExit || line.held || crossing)return
@@ -158,6 +161,15 @@ export function createChapters({hero,horse,line,viewer,closePhoto,music,reduced,
     guides()
     sky.hoveredPhotoId=sky.hoveredBlessingId=null
     const id=++showId
+    // Stagger the first prints while the fireworks are already in flight.
+    const warm=async()=>{
+      for(const src of sky.fireworkPhotos.slice(0,3)){
+        await new Promise(resolve=>requestAnimationFrame(resolve))
+        if(id!==showId || act!==3 || sky.photoFireworks.playing)return
+        await sky.photoFireworks.preload([src],{mobile:sky.mobile})
+      }
+    }
+    warm()
     finale.play({age:'2027',sender:'2027',fireworkText:'新年快乐'},()=>{
       if(id!==showId||act!==3)return
       sky.startPhotoFireworks({skipEmptyFinale:true})
