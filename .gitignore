@@ -1,0 +1,13 @@
+node_modules/
+.env*
+*.local
+*.log
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.webp
+*.pem
+*.key
+.DS_Store
